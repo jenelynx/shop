@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Tracker</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#ececec;
+    display:flex;
+    justify-content:center;
+    padding:30px;
+}
+
+.container{
+    background:#fff;
+    width:900px;
+    padding:30px;
+    border:1px solid #ccc;
+    box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+    font-weight:200;
+    letter-spacing:4px;
+    color:#555;
+    font-size:45px;
+    margin-bottom:20px;
+}
+
+.controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.controls button, .controls a{
+    padding:10px 20px;
+    border:none;
+    background:#444;
+    color:white;
+    cursor:pointer;
+    border-radius:5px;
+    text-decoration: none;
+    font-size: 13.33px;
+    display: inline-block;
+}
+
+.controls button:hover, .controls a:hover{
+    background:#222;
+}
+
+.controls .saveBtn {
+    background: #27ae60;
+}
+.controls .saveBtn:hover {
+    background: #219a52;
+}
+
+.controls .debt-link {
+    background: #2c3e50;
+}
+.controls .debt-link:hover {
+    background: #1a252f;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:20px;
+}
+
+th,td{
+    border:1px solid #aaa;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#f5f5f5;
+}
+
+input[type="text"],
+input[type="number"]{
+    width:100%;
+    border:none;
+    outline:none;
+    padding:5px;
+    text-align: center;
+}
+
+input[type="checkbox"]{
+    transform:scale(1.2);
+    cursor: pointer;
+}
+
+.deleteBtn{
+    background:red;
+    color:white;
+    border:none;
+    padding:5px 10px;
+    cursor:pointer;
+    border-radius: 3px;
+}
+.deleteBtn:hover{
+    background: darkred;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+    <h1>ORDER TRACKER</h1>
+
+    <div class="controls">
+        <button onclick="addRow()">+ Add Order</button>
+        <button class="saveBtn" onclick="manualSave()">💾 Save Data</button>
+        <a href="utang.html" class="debt-link" target="_blank">📋 Listahan ng Utang →</a>
+        <button onclick="exportCSV()">Export CSV</button>
+        <button onclick="clearAll()">Clear All</button>
+    </div>
+
+    <table id="tracker">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Customer Name</th>
+                <th>Product / Item</th>
+                <th>Qty</th>
+                <th>Delivery Date</th>
+                <th>✔</th>
+                <th>Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+
+</div>
+
+<script>
+const tbody = document.querySelector("#tracker tbody");
+
+function saveData() {
+    let orderData = [];
+    tbody.querySelectorAll("tr").forEach(row => {
+        let inputs = row.querySelectorAll("input");
+        if(inputs.length >= 6) {
+            orderData.push({
+                date: inputs[0].value,
+                customer: inputs[1].value,
+                product: inputs[2].value,
+                qty: inputs[3].value,
+                delivery: inputs[4].value,
+                done: inputs[5].checked
+            });
+        }
+    });
+    localStorage.setItem("orders", JSON.stringify(orderData));
+}
+
+function manualSave() {
+    saveData();
+    alert("Orders successfully saved!");
+}
+
+function addRow(values = {}) {
+    let row = document.createElement("tr");
+
+    // TINANGGAL ANG MGA PLACEHOLDER TEXT DITO PARA BLANGKO ANG KAHON
+    row.innerHTML = `
+        <td><input type="text" value="${values.date || ''}"></td>
+        <td><input type="text" value="${values.customer || ''}"></td>
+        <td><input type="text" value="${values.product || ''}"></td>
+        <td><input type="number" value="${values.qty || ''}"></td>
+        <td><input type="text" value="${values.delivery || ''}"></td>
+        <td><input type="checkbox" ${values.done ? "checked" : ""}></td>
+        <td><button class="deleteBtn">Delete</button></td>
+    `;
+    tbody.appendChild(row);
+
+    row.querySelectorAll("input").forEach(input => {
+        input.addEventListener("input", saveData);
+        input.addEventListener("change", saveData);
+    });
+
+    row.querySelector(".deleteBtn").onclick = () => {
+        row.remove();
+        saveData();
+    };
+
+    saveData();
+}
+
+function loadData() {
+    let savedOrders = JSON.parse(localStorage.getItem("orders")) || [];
+    if (savedOrders.length === 0) {
+        for (let i = 0; i < 5; i++) addRow();
+    } else {
+        savedOrders.forEach(item => addRow(item));
+    }
+}
+
+function clearAll() {
+    if (confirm("Sigurado ka bang buburahin mo LAHAT ng Orders?")) {
+        localStorage.removeItem("orders");
+        tbody.innerHTML = "";
+        loadData();
+    }
+}
+
+function exportCSV() {
+    let csv = "Date,Customer,Product,Qty,Delivery,Done\n";
+    tbody.querySelectorAll("tr").forEach(row => {
+        let inputs = row.querySelectorAll("input");
+        if(inputs.length >= 6) {
+            csv += `"${inputs[0].value}","${inputs[1].value}","${inputs[2].value}","${inputs[3].value}","${inputs[4].value}","${inputs[5].checked}"\n`;
+        }
+    });
+
+    let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Order_Tracker.csv";
+    a.click();
+}
+
+loadData();
+</script>
+
+</body>
+</html>
